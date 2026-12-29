@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Couch Launcher sign-in</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0a0a0c; color: #f2f2f4; font-family: -apple-system, system-ui, sans-serif; }
+  main { max-width: 560px; padding: 32px; text-align: center; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 12px; }
+  p { color: #a8a8b0; line-height: 1.5; }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size: 18px; background: #16161a; border: 1px solid #2a2a31; border-radius: 10px; padding: 16px; word-break: break-all; user-select: all; margin: 20px 0; }
+  .err { color: #ff8a8a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Couch Launcher sign-in</h1>
+  <div id="ok" hidden>
+    <p>Type this code into your TV:</p>
+    <div class="code" id="code"></div>
+    <p>You can close this page after you've entered it on the TV.</p>
+  </div>
+  <div id="bad" hidden>
+    <p class="err" id="errmsg"></p>
+    <p>Go back to the TV and try the sign-in again.</p>
+  </div>
+</main>
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+  const error = params.get("error");
+  if (code) {
+    document.getElementById("code").textContent = code;
+    document.getElementById("ok").hidden = false;
+  } else {
+    document.getElementById("errmsg").textContent = error ? ("Sign-in was not completed: " + error) : "No code was returned.";
+    document.getElementById("bad").hidden = false;
+  }
+</script>
+</body>
+</html>
