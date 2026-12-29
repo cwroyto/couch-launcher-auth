@@ -9,17 +9,21 @@
   main { max-width: 560px; padding: 32px; text-align: center; }
   h1 { font-size: 22px; font-weight: 600; margin: 0 0 12px; }
   p { color: #a8a8b0; line-height: 1.5; }
-  .code { font-family: ui-monospace, Menlo, monospace; font-size: 18px; background: #16161a; border: 1px solid #2a2a31; border-radius: 10px; padding: 16px; word-break: break-all; user-select: all; margin: 20px 0; }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: #16161a; border: 1px solid #2a2a31; border-radius: 10px; padding: 16px; word-break: break-all; user-select: all; margin: 20px 0; }
   .err { color: #ff8a8a; }
+  .good { color: #86efac; }
 </style>
 </head>
 <body>
 <main>
   <h1>Couch Launcher sign-in</h1>
+  <div id="sent" hidden>
+    <p class="good">Sent to your TV. You can close this page.</p>
+  </div>
   <div id="ok" hidden>
-    <p>Type this code into your TV:</p>
+    <p id="sendStatus">Sending to your TV…</p>
+    <p>If the TV doesn't pick it up, type this code into it instead:</p>
     <div class="code" id="code"></div>
-    <p>You can close this page after you've entered it on the TV.</p>
   </div>
   <div id="bad" hidden>
     <p class="err" id="errmsg"></p>
@@ -27,12 +31,28 @@
   </div>
 </main>
 <script>
+  // The TV puts a private topic name in the OAuth "state" parameter. The code goes to that topic,
+  // so the TV receives it without typing. A code alone can't sign in: the TV holds the matching verifier.
   const params = new URLSearchParams(window.location.search);
   const code = params.get("code");
   const error = params.get("error");
+  const state = params.get("state") || "";
+  const topic = /^couch-[A-Za-z0-9]{10,64}$/.test(state) ? state : null;
+
   if (code) {
     document.getElementById("code").textContent = code;
     document.getElementById("ok").hidden = false;
+    if (topic) {
+      fetch("https://ntfy.sh/" + topic, { method: "POST", body: code })
+        .then(r => {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          document.getElementById("sent").hidden = false;
+          document.getElementById("ok").hidden = true;
+        })
+        .catch(() => { document.getElementById("sendStatus").textContent = "Could not reach your TV automatically. Use the code below."; });
+    } else {
+      document.getElementById("sendStatus").textContent = "Type this code into your TV:";
+    }
   } else {
     document.getElementById("errmsg").textContent = error ? ("Sign-in was not completed: " + error) : "No code was returned.";
     document.getElementById("bad").hidden = false;
